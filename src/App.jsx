@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useCallback } from "react";
-import { OWNERS, fmtVND, principalOf, maturityOf } from "./lib/helpers";
+import { OWNERS, fmtVND, principalOf, maturityOf, loadDraft, clearDraft } from "./lib/helpers";
 import * as db from "./lib/db";
 import Login from "./screens/Login";
 import DepositCard from "./components/DepositCard";
@@ -8,6 +8,8 @@ import RolloverSheet from "./components/RolloverSheet";
 import SettingsSheet from "./components/SettingsSheet";
 import { Sheet } from "./components/ui";
 
+const ADD_DRAFT_KEY = "sotietkiem:draft:add";
+
 export default function App() {
   const [session, setSession] = useState(undefined); // undefined = đang kiểm tra
   const [deposits, setDeposits] = useState([]);
@@ -15,7 +17,7 @@ export default function App() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [tab, setTab] = useState("active");
-  const [showAdd, setShowAdd] = useState(false);
+  const [showAdd, setShowAdd] = useState(() => !!loadDraft(ADD_DRAFT_KEY));
   const [showSettings, setShowSettings] = useState(false);
   const [editDep, setEditDep] = useState(null);
   const [rolloverDep, setRolloverDep] = useState(null);
@@ -201,13 +203,16 @@ export default function App() {
       </button>
 
       {showAdd && (
-        <Sheet title="Thêm sổ tiết kiệm" onClose={() => setShowAdd(false)}>
+        <Sheet title="Thêm sổ tiết kiệm" onClose={() => { clearDraft(ADD_DRAFT_KEY); setShowAdd(false); }}>
           <DepositForm
+            draftKey={ADD_DRAFT_KEY}
             submitLabel="Lưu sổ tiết kiệm"
             busy={busy}
             onSubmit={async (data) => {
-              if (await run(() => db.insertDeposit({ ...data, status: "active" }, session.user.id)))
+              if (await run(() => db.insertDeposit({ ...data, status: "active" }, session.user.id))) {
+                clearDraft(ADD_DRAFT_KEY);
                 setShowAdd(false);
+              }
             }}
           />
         </Sheet>

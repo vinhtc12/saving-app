@@ -37,6 +37,30 @@ export const projectedInterest = (dep) =>
   Math.round((principalOf(dep) * (dep.rate / 100) * dep.termMonths) / 12);
 export const maturityOf = (dep) => addMonths(dep.startDate, dep.termMonths);
 
+/* ================= Nháp form (giữ dữ liệu khi chuyển tab/app) ================= */
+export const loadDraft = (key) => {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+};
+export const saveDraft = (key, data) => {
+  try {
+    localStorage.setItem(key, JSON.stringify(data));
+  } catch {
+    /* localStorage không khả dụng (vd Safari private mode) — bỏ qua */
+  }
+};
+export const clearDraft = (key) => {
+  try {
+    localStorage.removeItem(key);
+  } catch {
+    /* noop */
+  }
+};
+
 /* ================= Map Supabase row <-> app object ================= */
 export const fromDb = (r) => ({
   id: r.id,

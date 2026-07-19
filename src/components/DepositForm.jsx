@@ -1,20 +1,27 @@
-import { useState } from "react";
-import { OWNERS, fmtVND, fmtDate, addMonths, today, projectedInterest } from "../lib/helpers";
+import { useState, useEffect } from "react";
+import { OWNERS, fmtVND, fmtDate, addMonths, today, projectedInterest, loadDraft, saveDraft } from "../lib/helpers";
 import { Field, AmountInput, SplitBar, inputStyle, primaryBtn } from "./ui";
 
-export default function DepositForm({ initial, onSubmit, submitLabel, maxTotal, maxTotalLabel, busy }) {
-  const [bank, setBank] = useState(initial?.bank || "");
-  const [rate, setRate] = useState(initial?.rate ?? "");
-  const [termMonths, setTermMonths] = useState(initial?.termMonths ?? 6);
-  const [startDate, setStartDate] = useState(initial?.startDate || today());
+export default function DepositForm({ initial, onSubmit, submitLabel, maxTotal, maxTotalLabel, busy, draftKey }) {
+  const draft = draftKey ? loadDraft(draftKey) : null;
+  const [bank, setBank] = useState(draft?.bank ?? initial?.bank ?? "");
+  const [rate, setRate] = useState(draft?.rate ?? initial?.rate ?? "");
+  const [termMonths, setTermMonths] = useState(draft?.termMonths ?? initial?.termMonths ?? 6);
+  const [startDate, setStartDate] = useState(draft?.startDate ?? initial?.startDate ?? today());
   const [alloc, setAlloc] = useState(() => {
+    if (draft?.alloc) return draft.alloc;
     const m = {};
     OWNERS.forEach((o) => {
       m[o.id] = initial?.allocations?.find((a) => a.owner === o.id)?.amount || 0;
     });
     return m;
   });
-  const [note, setNote] = useState(initial?.note || "");
+  const [note, setNote] = useState(draft?.note ?? initial?.note ?? "");
+
+  useEffect(() => {
+    if (!draftKey) return;
+    saveDraft(draftKey, { bank, rate, termMonths, startDate, alloc, note });
+  }, [draftKey, bank, rate, termMonths, startDate, alloc, note]);
 
   const total = OWNERS.reduce((s, o) => s + (alloc[o.id] || 0), 0);
   const preview = {
