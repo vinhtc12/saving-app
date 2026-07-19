@@ -1,0 +1,24 @@
+# CI/CD: push lên main -> build -> deploy Vercel production
+# Repository variables cần khai báo: VERCEL_TOKEN, VERCEL_ORG_ID, VERCEL_PROJECT_ID
+image: node:20
+
+pipelines:
+  branches:
+    main:
+      - step:
+          name: Build & Deploy to Vercel
+          caches:
+            - node
+          script:
+            - npm ci
+            - npm run build
+            - npx vercel deploy --prod --token=$VERCEL_TOKEN --yes
+  pull-requests:
+    '**':
+      - step:
+          name: Build check
+          caches:
+            - node
+          script:
+            - npm ci
+            - npm run build
