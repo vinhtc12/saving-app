@@ -41,7 +41,7 @@ export default function DepositForm({ initial, onSubmit, submitLabel, maxTotal, 
         <div style={{ flex: 1 }}>
           <Field label="KỲ HẠN (THÁNG)">
             <select style={inputStyle} value={termMonths} onChange={(e) => setTermMonths(e.target.value)}>
-              {[1, 2, 3, 6, 9, 12, 13, 18, 24, 36].map((m) => (
+              {[1, 2, 3, 6, 9, 12, 13, 15, 18, 24, 36].map((m) => (
                 <option key={m} value={m}>{m} tháng</option>
               ))}
             </select>
