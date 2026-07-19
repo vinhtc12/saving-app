@@ -50,19 +50,11 @@ npm run dev             # http://localhost:5173
 
 ## Bước 4 — Deploy (Vercel)
 
-```bash
-npm i -g vercel
-vercel                  # lần đầu: link project
-vercel --prod
-```
+Project đã connect GitHub → Vercel: mỗi lần push lên `main` (hoặc mở PR) Vercel tự build/deploy, không cần CLI hay CI/CD riêng.
 
-- Trong Vercel dashboard, thêm 2 env `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`.
+- Trong Vercel dashboard: **Settings → Environment Variables**, thêm `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` (bật cho cả Production/Preview/Development).
 - Sau khi có domain (vd `sotietkiem.vercel.app`), quay lại Supabase **URL Configuration** cập nhật `Site URL` + `Redirect URLs`.
-
-### CI/CD với Bitbucket Pipelines (tùy chọn)
-
-File `bitbucket-pipelines.yml` có sẵn: push lên `main` → build → deploy Vercel.
-Trong **Repository settings → Repository variables** thêm: `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` (lấy bằng `vercel link` rồi xem `.vercel/project.json`).
+- Muốn đồng bộ giá trị env từ Vercel về máy: `vercel link` rồi `vercel env pull .env.local`.
 
 ## Cài lên điện thoại (PWA)
 
