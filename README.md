@@ -1,6 +1,6 @@
 # Sổ Tiết Kiệm — React + Supabase PWA
 
-Quản lý sổ tiết kiệm theo **nguồn tiền** (của tôi / của bố mẹ / riêng của mẹ), đáo hạn có **lịch sử chuỗi sổ**, ghi chú tiền rút ra, đăng nhập Google và **tự đồng bộ mọi thiết bị** qua Supabase Realtime. Cài được lên điện thoại như app (PWA).
+Quản lý sổ tiết kiệm theo **nguồn tiền** (của tôi / của bố mẹ / riêng của mẹ), đáo hạn có **lịch sử chuỗi sổ**, ghi chú tiền rút ra, đăng nhập bằng email/password và **tự đồng bộ mọi thiết bị** qua Supabase Realtime. Cài được lên điện thoại như app (PWA).
 
 ## Cấu trúc
 
@@ -9,7 +9,7 @@ Quản lý sổ tiết kiệm theo **nguồn tiền** (của tôi / của bố m
 ├── src/
 │   ├── lib/helpers.js         # OWNERS, tính lãi, ngày tháng, map DB
 │   ├── lib/db.js              # Supabase client + CRUD + realtime
-│   ├── screens/Login.jsx      # Màn đăng nhập Google
+│   ├── screens/Login.jsx      # Màn đăng nhập email/password
 │   ├── components/            # DepositForm, DepositCard, RolloverSheet, ...
 │   └── App.jsx
 ├── vite.config.js             # Vite + vite-plugin-pwa (manifest, icon)
@@ -24,21 +24,14 @@ Quản lý sổ tiết kiệm theo **nguồn tiền** (của tôi / của bố m
    - Bật realtime để đồng bộ tức thì giữa các thiết bị.
 3. Vào **Project Settings → API**, copy `Project URL` và `anon public key`.
 
-## Bước 2 — Bật đăng nhập Google
+## Bước 2 — Tạo tài khoản đăng nhập
 
-1. Vào https://console.cloud.google.com → tạo project → **APIs & Services → Credentials → Create OAuth client ID** (loại *Web application*).
-2. **Authorized redirect URIs** thêm:
-   ```
-   https://<PROJECT_REF>.supabase.co/auth/v1/callback
-   ```
-   (`PROJECT_REF` xem trong URL project Supabase.)
-3. Copy `Client ID` + `Client Secret`.
-4. Trong Supabase: **Authentication → Providers → Google** → bật, dán Client ID/Secret, Save.
-5. Trong Supabase: **Authentication → URL Configuration**:
-   - `Site URL`: domain app của bạn (khi dev là `http://localhost:5173`).
-   - `Redirect URLs`: thêm cả `http://localhost:5173` và domain production.
+App dùng email/password của Supabase Auth (không qua Google). Tạo tài khoản dùng chung (vd cho cả nhà) trực tiếp trong dashboard, không cần UI đăng ký:
 
-> Lưu ý: chỉ ai đăng nhập đúng tài khoản Google của bạn mới thấy dữ liệu của bạn (RLS theo `user_id`). Nếu muốn **chỉ riêng bạn** dùng được app, vào Supabase → Authentication → Settings tắt "Allow new users to sign up" *sau khi* bạn đã đăng nhập lần đầu.
+1. Supabase Dashboard → **Authentication → Users → Add user** → nhập email + mật khẩu, tick **Auto Confirm User**.
+2. Trong Supabase → **Authentication → Settings**, tắt **"Allow new users to sign up"** (chỉ dùng tài khoản đã tạo sẵn, không cho ai tự đăng ký).
+
+> Lưu ý: RLS đang giới hạn theo `user_id` — mỗi tài khoản chỉ thấy sổ mình tạo. Muốn nhiều người (vd vợ/chồng) cùng đăng nhập 1 tài khoản để xem chung dữ liệu, chỉ cần dùng chung email/password ở trên là đủ, không cần đổi RLS.
 
 ## Bước 3 — Chạy local
 
@@ -53,7 +46,6 @@ npm run dev             # http://localhost:5173
 Project đã connect GitHub → Vercel: mỗi lần push lên `main` (hoặc mở PR) Vercel tự build/deploy, không cần CLI hay CI/CD riêng.
 
 - Trong Vercel dashboard: **Settings → Environment Variables**, thêm `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` (bật cho cả Production/Preview/Development).
-- Sau khi có domain (vd `sotietkiem.vercel.app`), quay lại Supabase **URL Configuration** cập nhật `Site URL` + `Redirect URLs`.
 - Muốn đồng bộ giá trị env từ Vercel về máy: `vercel link` rồi `vercel env pull .env.local`.
 
 ## Cài lên điện thoại (PWA)

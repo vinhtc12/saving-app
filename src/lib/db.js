@@ -8,11 +8,10 @@ export const configOk = Boolean(url && anonKey);
 export const supabase = configOk ? createClient(url, anonKey) : null;
 
 /* ================= Auth ================= */
-export const signInWithGoogle = () =>
-  supabase.auth.signInWithOAuth({
-    provider: "google",
-    options: { redirectTo: window.location.origin },
-  });
+export async function signIn(email, password) {
+  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error) throw error;
+}
 
 export const signOut = () => supabase.auth.signOut();
 
@@ -57,6 +56,22 @@ export async function settleRollover(oldDep, { interest, action, newDeposit, wit
   });
   if (newDeposit) {
     await insertDeposit({ ...newDeposit, status: "active", parentId: oldDep.id }, userId);
+  }
+}
+
+/**
+ * Nạp lại dữ liệu từ file backup .json (xuất bởi màn Cài đặt).
+ * Ghi đè các sổ trùng id, thêm mới các sổ chưa có. Gán parent_id ở bước 2
+ * để tránh lỗi ràng buộc khoá ngoại khi sổ cha/con cùng nằm trong 1 lần nạp.
+ */
+export async function importDeposits(deps, userId) {
+  const rows = deps.map((d) => ({ id: d.id, user_id: userId, ...toDb(d), parent_id: null }));
+  const { error } = await supabase.from("deposits").upsert(rows, { onConflict: "id" });
+  if (error) throw error;
+
+  for (const d of deps.filter((d) => d.parentId)) {
+    const { error: e2 } = await supabase.from("deposits").update({ parent_id: d.parentId }).eq("id", d.id);
+    if (e2) throw e2;
   }
 }
 

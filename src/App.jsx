@@ -244,7 +244,13 @@ export default function App() {
       )}
 
       {showSettings && (
-        <SettingsSheet user={session.user} deposits={deposits} onClose={() => setShowSettings(false)} />
+        <SettingsSheet
+          user={session.user}
+          deposits={deposits}
+          busy={busy}
+          onImport={(deps) => run(() => db.importDeposits(deps, session.user.id))}
+          onClose={() => setShowSettings(false)}
+        />
       )}
     </div>
   );
