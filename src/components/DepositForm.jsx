@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { OWNERS, fmtVND, fmtDate, addMonths, today, projectedInterest, loadDraft, saveDraft } from "../lib/helpers";
 import { Field, AmountInput, SplitBar, inputStyle, primaryBtn } from "./ui";
 
-export default function DepositForm({ initial, onSubmit, submitLabel, maxTotal, maxTotalLabel, busy, draftKey }) {
+export default function DepositForm({ initial, onSubmit, submitLabel, maxTotal, maxTotalLabel, busy, draftKey, reasonField }) {
   const draft = draftKey ? loadDraft(draftKey) : null;
   const [bank, setBank] = useState(draft?.bank ?? initial?.bank ?? "");
   const [rate, setRate] = useState(draft?.rate ?? initial?.rate ?? "");
@@ -17,11 +17,12 @@ export default function DepositForm({ initial, onSubmit, submitLabel, maxTotal, 
     return m;
   });
   const [note, setNote] = useState(draft?.note ?? initial?.note ?? "");
+  const [editReason, setEditReason] = useState(draft?.editReason ?? "");
 
   useEffect(() => {
     if (!draftKey) return;
-    saveDraft(draftKey, { bank, rate, termMonths, startDate, alloc, note });
-  }, [draftKey, bank, rate, termMonths, startDate, alloc, note]);
+    saveDraft(draftKey, { bank, rate, termMonths, startDate, alloc, note, editReason });
+  }, [draftKey, bank, rate, termMonths, startDate, alloc, note, editReason]);
 
   const total = OWNERS.reduce((s, o) => s + (alloc[o.id] || 0), 0);
   const preview = {
@@ -30,7 +31,9 @@ export default function DepositForm({ initial, onSubmit, submitLabel, maxTotal, 
     termMonths: parseInt(termMonths, 10) || 0,
   };
   const overMax = maxTotal != null && total > maxTotal;
-  const canSubmit = !busy && bank.trim() && total > 0 && preview.rate > 0 && preview.termMonths > 0 && !overMax;
+  const canSubmit =
+    !busy && bank.trim() && total > 0 && preview.rate > 0 && preview.termMonths > 0 && !overMax &&
+    (!reasonField || editReason.trim());
 
   return (
     <div>
@@ -107,17 +110,31 @@ export default function DepositForm({ initial, onSubmit, submitLabel, maxTotal, 
         <input style={inputStyle} value={note} placeholder="VD: sổ online, tự động tái tục..." onChange={(e) => setNote(e.target.value)} />
       </Field>
 
+      {reasonField && (
+        <Field label="LÝ DO SỬA — BẮT BUỘC, LƯU VÀO LỊCH SỬ">
+          <input
+            style={inputStyle}
+            value={editReason}
+            placeholder="VD: nhập nhầm lãi suất, cập nhật đúng số tiền gửi..."
+            onChange={(e) => setEditReason(e.target.value)}
+          />
+        </Field>
+      )}
+
       <button
         disabled={!canSubmit}
         onClick={() =>
-          onSubmit({
-            bank: bank.trim(),
-            rate: preview.rate,
-            termMonths: preview.termMonths,
-            startDate,
-            allocations: preview.allocations.filter((a) => a.amount > 0),
-            note: note.trim(),
-          })
+          onSubmit(
+            {
+              bank: bank.trim(),
+              rate: preview.rate,
+              termMonths: preview.termMonths,
+              startDate,
+              allocations: preview.allocations.filter((a) => a.amount > 0),
+              note: note.trim(),
+            },
+            editReason.trim()
+          )
         }
         style={primaryBtn(canSubmit)}
       >

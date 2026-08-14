@@ -13,6 +13,7 @@ const ADD_DRAFT_KEY = "sotietkiem:draft:add";
 export default function App() {
   const [session, setSession] = useState(undefined); // undefined = đang kiểm tra
   const [deposits, setDeposits] = useState([]);
+  const [edits, setEdits] = useState([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -35,6 +36,7 @@ export default function App() {
     try {
       setError("");
       setDeposits(await db.listDeposits());
+      setEdits(await db.listDepositEdits());
     } catch (e) {
       setError("Không tải được dữ liệu: " + (e.message || e));
     } finally {
@@ -174,6 +176,7 @@ export default function App() {
               key={dep.id}
               dep={dep}
               chain={chainOf(dep)}
+              edits={edits.filter((e) => e.depositId === dep.id)}
               onRollover={() => setRolloverDep(dep)}
               onEdit={() => setEditDep(dep)}
               onDelete={async () => {
@@ -224,8 +227,9 @@ export default function App() {
             initial={editDep}
             submitLabel="Lưu thay đổi"
             busy={busy}
-            onSubmit={async (data) => {
-              if (await run(() => db.updateDeposit(editDep.id, data))) setEditDep(null);
+            reasonField
+            onSubmit={async (data, reason) => {
+              if (await run(() => db.updateDepositWithHistory(editDep, data, reason, session.user.id))) setEditDep(null);
             }}
           />
         </Sheet>

@@ -37,6 +37,16 @@ export const projectedInterest = (dep) =>
   Math.round((principalOf(dep) * (dep.rate / 100) * dep.termMonths) / 12);
 export const maturityOf = (dep) => addMonths(dep.startDate, dep.termMonths);
 
+// Chia số tiền đã rút về từng nguồn tiền, theo tỷ lệ đóng góp gốc (cùng cách chia lãi khi đáo hạn).
+export const withdrawnByOwner = (dep) => {
+  const total = principalOf(dep);
+  if (!total || !dep.withdrawnAmount) return [];
+  return dep.allocations.map((a) => ({
+    owner: a.owner,
+    amount: Math.round((dep.withdrawnAmount * a.amount) / total),
+  }));
+};
+
 /* ================= Nháp form (giữ dữ liệu khi chuyển tab/app) ================= */
 export const loadDraft = (key) => {
   try {
@@ -79,6 +89,34 @@ export const fromDb = (r) => ({
   withdrawNote: r.withdraw_note || "",
   createdAt: r.created_at,
 });
+
+export const fromDbEdit = (r) => ({
+  id: r.id,
+  depositId: r.deposit_id,
+  reason: r.reason,
+  before: r.before,
+  after: r.after,
+  createdAt: r.created_at,
+});
+
+// So sánh các trường có thể sửa giữa 2 bản ghi sổ, trả về danh sách thay đổi để hiển thị.
+export const diffDeposit = (before, after) => {
+  const changes = [];
+  if (before.bank !== after.bank) changes.push({ label: "Ngân hàng", from: before.bank, to: after.bank });
+  if (Number(before.rate) !== Number(after.rate)) changes.push({ label: "Lãi suất", from: `${before.rate}%`, to: `${after.rate}%` });
+  if (Number(before.termMonths) !== Number(after.termMonths)) changes.push({ label: "Kỳ hạn", from: `${before.termMonths} tháng`, to: `${after.termMonths} tháng` });
+  if (before.startDate !== after.startDate) changes.push({ label: "Ngày gửi", from: fmtDate(before.startDate), to: fmtDate(after.startDate) });
+  if ((before.note || "") !== (after.note || "")) changes.push({ label: "Ghi chú", from: before.note || "—", to: after.note || "—" });
+
+  const owners = new Set([...(before.allocations || []), ...(after.allocations || [])].map((a) => a.owner));
+  owners.forEach((owner) => {
+    const b = (before.allocations || []).find((a) => a.owner === owner)?.amount || 0;
+    const a = (after.allocations || []).find((a) => a.owner === owner)?.amount || 0;
+    if (b !== a) changes.push({ label: ownerById(owner).label, from: `${fmtVND(b)} ₫`, to: `${fmtVND(a)} ₫` });
+  });
+
+  return changes;
+};
 
 export const toDb = (d) => {
   const out = {};

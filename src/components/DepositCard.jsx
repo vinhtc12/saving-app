@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { ownerById, fmtVND, fmtDate, principalOf, projectedInterest, maturityOf, daysUntil } from "../lib/helpers";
+import { ownerById, fmtVND, fmtDate, principalOf, projectedInterest, maturityOf, daysUntil, withdrawnByOwner, diffDeposit } from "../lib/helpers";
 import { SplitBar } from "./ui";
 
-export default function DepositCard({ dep, chain, onRollover, onEdit, onDelete }) {
+export default function DepositCard({ dep, chain, edits, onRollover, onEdit, onDelete }) {
   const [open, setOpen] = useState(false);
   const principal = principalOf(dep);
   const dLeft = daysUntil(maturityOf(dep));
@@ -60,6 +60,15 @@ export default function DepositCard({ dep, chain, onRollover, onEdit, onDelete }
           <div style={{ marginTop: 8, fontSize: 12.5, color: "#8A5A26", background: "#FBF6EA", borderRadius: 8, padding: "6px 10px" }}>
             Đã rút <b style={{ fontVariantNumeric: "tabular-nums" }}>{fmtVND(dep.withdrawnAmount)} ₫</b>
             {dep.withdrawNote ? ` — ${dep.withdrawNote}` : ""}
+            {dep.allocations.length > 1 && (
+              <div style={{ marginTop: 4, display: "flex", gap: 10, flexWrap: "wrap" }}>
+                {withdrawnByOwner(dep).map((w) => (
+                  <span key={w.owner}>
+                    {ownerById(w.owner).label}: <b style={{ fontVariantNumeric: "tabular-nums" }}>{fmtVND(w.amount)} ₫</b>
+                  </span>
+                ))}
+              </div>
+            )}
           </div>
         )}
       </div>
@@ -80,8 +89,36 @@ export default function DepositCard({ dep, chain, onRollover, onEdit, onDelete }
                   {c.withdrawnAmount > 0 && (
                     <div style={{ marginLeft: 16, color: "#8A5A26" }}>
                       ↳ rút {fmtVND(c.withdrawnAmount)} ₫{c.withdrawNote ? ` — ${c.withdrawNote}` : ""}
+                      {c.allocations.length > 1 && (
+                        <span>
+                          {" "}(
+                          {withdrawnByOwner(c).map((w, wi) => (
+                            <span key={w.owner}>
+                              {wi > 0 && ", "}
+                              {ownerById(w.owner).label.toLowerCase()} {fmtVND(w.amount)} ₫
+                            </span>
+                          ))}
+                          )
+                        </span>
+                      )}
                     </div>
                   )}
+                </div>
+              ))}
+            </div>
+          )}
+          {edits && edits.length > 0 && (
+            <div style={{ marginBottom: 10 }}>
+              <div style={{ fontSize: 12, fontWeight: 600, color: "#5C6E68", marginBottom: 6, letterSpacing: 0.3 }}>LỊCH SỬ CHỈNH SỬA</div>
+              {edits.map((e) => (
+                <div key={e.id} style={{ fontSize: 12.5, color: "#43554F", marginBottom: 8 }}>
+                  <div style={{ color: "#8A9A94", fontVariantNumeric: "tabular-nums" }}>{fmtDate(e.createdAt?.slice(0, 10))}</div>
+                  <div>Lý do: {e.reason}</div>
+                  {diffDeposit(e.before, e.after).map((c, i) => (
+                    <div key={i} style={{ marginLeft: 10, color: "#5C6E68", fontVariantNumeric: "tabular-nums" }}>
+                      ↳ {c.label}: {c.from} → {c.to}
+                    </div>
+                  ))}
                 </div>
               ))}
             </div>

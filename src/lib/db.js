@@ -1,5 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
-import { fromDb, toDb, today } from "./helpers";
+import { fromDb, fromDbEdit, toDb, today } from "./helpers";
 
 const url = import.meta.env.VITE_SUPABASE_URL;
 const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
@@ -35,6 +35,34 @@ export async function insertDeposit(dep, userId) {
 export async function updateDeposit(id, patch) {
   const { error } = await supabase.from("deposits").update(toDb(patch)).eq("id", id);
   if (error) throw error;
+}
+
+const EDITABLE_FIELDS = ["bank", "rate", "termMonths", "startDate", "allocations", "note"];
+const pickEditable = (obj) =>
+  EDITABLE_FIELDS.reduce((o, k) => ({ ...o, [k]: obj[k] }), {});
+
+/**
+ * Sửa sổ + ghi lại lịch sử thay đổi kèm lý do.
+ */
+export async function updateDepositWithHistory(oldDep, patch, reason, userId) {
+  await updateDeposit(oldDep.id, patch);
+  const { error } = await supabase.from("deposit_edits").insert({
+    deposit_id: oldDep.id,
+    user_id: userId,
+    reason,
+    before: pickEditable(oldDep),
+    after: pickEditable(patch),
+  });
+  if (error) throw error;
+}
+
+export async function listDepositEdits() {
+  const { data, error } = await supabase
+    .from("deposit_edits")
+    .select("*")
+    .order("created_at", { ascending: false });
+  if (error) throw error;
+  return data.map(fromDbEdit);
 }
 
 export async function deleteDeposit(id) {
